@@ -169,6 +169,42 @@ body{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/
 #sLock .count b{font-size:30px}
 #sLock .count span{font-size:11px}
 #sLock .count{gap:8px}
+
+/* ===== buzón y calendario de cartas ===== */
+.bz-scene{position:relative;margin:14px auto 0;width:min(68vw,250px);animation:bzbob 3s ease-in-out infinite}
+.bz-scene.stop{animation:none}
+@keyframes bzbob{50%{transform:translateY(-7px)}}
+.bz-box{display:block;width:100%;cursor:pointer;transform-origin:50% 50%;transition:transform 1.3s cubic-bezier(.65,0,.9,.45)}
+.bz-box.go{transform:scale(18)}
+.bz-door{transform-box:view-box;transform-origin:100px 146px;transition:transform .6s ease}
+.bz-box.open .bz-door{transform:scaleY(.06)}
+.bz-flag{transform-box:fill-box;transform-origin:50% 100%;animation:bzflag 2s ease-in-out infinite}
+@keyframes bzflag{50%{transform:rotate(-7deg)}}
+.bz-fade{position:absolute;inset:0;background:#1d0509;opacity:0;pointer-events:none;transition:opacity .6s;z-index:30}
+.bz-fade.on{opacity:1}
+.bz-wrap{max-width:430px}
+.bz-sub{margin:.2em 0 .5em;font-style:italic}
+.bz-msg{font-style:italic;margin:26px 0 6px}
+.bz-month{margin:18px 0;text-align:left}
+.bz-month h3{font:600 20px 'Playfair Display',serif;color:var(--oro);margin:0 0 6px 4px;text-transform:capitalize}
+.bz-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.bz-dow{text-align:center;font-size:13px;opacity:.6}
+.bz-d{aspect-ratio:1;border-radius:12px;border:1px solid rgba(201,162,74,.25);background:rgba(255,255,255,.06);color:var(--crema);font:500 16px 'Cormorant Garamond',serif;display:grid;place-items:center;padding:0;position:relative}
+.bz-d.today{box-shadow:0 0 0 2px var(--crema)}
+.bz-d.open{background:linear-gradient(#e2c06e,var(--oro));color:#8f2236;border-color:#fff3c4;cursor:pointer}
+.bz-d.open.new:after{content:"";position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#e63950;box-shadow:0 0 0 2px #fff3c4}
+.bz-d.lock{background:rgba(255,255,255,.1);color:var(--crema);cursor:pointer}
+.bz-d svg{width:72%;height:72%}
+.bz-d.lock svg{opacity:.5}
+.bz-d .lk{position:absolute;bottom:1px;right:3px;font-size:11px}
+.bz-modal{position:fixed;inset:0;background:rgba(20,0,10,.75);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+.bz-modal.on{display:flex}
+.bz-paper{background:#fffaf0;color:var(--vino);border:2px solid var(--oro);border-radius:18px;padding:22px 20px;width:min(100%,400px);max-height:85vh;overflow:auto;text-align:left;box-shadow:0 20px 40px rgba(0,0,0,.5);animation:rise .6s both}
+.bz-paper .small{display:block;text-align:center}
+.bz-paper h3{font:400 36px 'Great Vibes',cursive;margin:.1em 0 .3em;text-align:center;line-height:1.1}
+.bz-paper p{white-space:pre-wrap;line-height:1.45;margin:0 0 14px;font-size:20px}
+#bzToast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--crema);color:var(--vino);padding:10px 18px;border-radius:14px;font:600 17px 'Cormorant Garamond',serif;opacity:0;pointer-events:none;transition:opacity .25s;z-index:70;max-width:90vw;text-align:center}
+#bzToast.on{opacity:1}
 </style>
 </head>
 <body>
@@ -402,7 +438,8 @@ body{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/
   <div class="big">Te amo, te amé y te amaré</div>
   <p style="font-style:italic">Quiero pasar muchas Navidades más contigo.</p>
   <p style="font-style:italic">Con cariño, para mi persona favorita. ♡</p>
-  <button class="btn" onclick="go(0)">Volver al inicio</button>
+  <button class="btn" onclick="go(13)">Ir al buzón ✉</button>
+  <br><button class="btn" style="margin-top:10px;padding:10px 24px;font-size:14px;opacity:.85" onclick="go(0)">Volver al inicio</button>
  </div>
 </section>
 
@@ -450,11 +487,78 @@ body{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/
  </div>
 </section>
 
+<!-- ===== PANTALLA EXTRA · BUZÓN (índice 13) ===== -->
+<section class="screen dark" id="sBuzon">
+ <svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="envl" viewBox="0 0 60 44"><rect x="3" y="4" width="54" height="36" rx="4" fill="currentColor" opacity=".95"/><path d="M3 7l27 20L57 7" fill="none" stroke="#7a1d2e" stroke-width="2.4" stroke-linejoin="round"/></symbol>
+ </defs></svg>
+ <svg class="i deco" style="left:6%;top:6%;font-size:30px;color:var(--oro)"><use href="#star"/></svg>
+ <svg class="i deco" style="right:6%;top:8%;font-size:34px;color:var(--rosa)"><use href="#heart"/></svg>
+ <div class="wrap">
+  <div class="bz-scene" id="bzScene">
+   <svg id="bzBox" class="bz-box" viewBox="0 0 200 240" onclick="entrarBuzon('')" aria-label="Buzón">
+    <ellipse cx="100" cy="230" rx="62" ry="8" fill="rgba(0,0,0,.3)"/>
+    <rect x="92" y="140" width="16" height="90" rx="3" fill="#6b3b2a"/>
+    <g transform="rotate(-8 100 60)"><use href="#envl" x="68" y="26" width="64" height="46" style="color:#f7ecd9"/></g>
+    <path d="M40 150V97a60 47 0 0 1 120 0V150Z" fill="#b3243f" stroke="#c9a24a" stroke-width="3"/>
+    <path d="M50 146V98a50 38 0 0 1 100 0V146Z" fill="#1d0509"/>
+    <g class="bz-door"><path d="M50 146V98a50 38 0 0 1 100 0V146Z" fill="#8f2236" stroke="#c9a24a" stroke-width="1.5"/><circle cx="100" cy="122" r="5" fill="#c9a24a"/><path d="M62 100a38 28 0 0 1 76 0" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="3" stroke-linecap="round"/></g>
+    <g class="bz-flag"><rect x="158" y="70" width="5" height="48" rx="2" fill="#c9a24a"/><path d="M163 70h26v16h-26z" fill="#e63950"/></g>
+   </svg>
+  </div>
+  <p style="font-style:italic;margin:.6em 0 0;opacity:.8">Tócalo ♡</p>
+ </div>
+ <div class="bz-fade" id="bzFade"></div>
+</section>
+
+<!-- ===== PANTALLA EXTRA · CALENDARIO DE CARTAS (índice 14) ===== -->
+<section class="screen dark" id="sCal">
+ <svg class="i deco" style="right:5%;top:3%;font-size:34px;color:var(--oro)"><use href="#bell"/></svg>
+ <div class="wrap bz-wrap">
+  <h2>Tu buzón</h2>
+  <div id="bzCal" class="bz-cal"></div>
+  <button class="btn" onclick="go(bzOrigen)">Volver</button>
+ </div>
+</section>
+
+<!-- ===== PANTALLA EXTRA · REGRESO (índice 15): se muestra cuando ya vio el regalo completo ===== -->
+<section class="screen dark" id="sBack">
+ <svg class="i deco" style="left:6%;top:6%;font-size:30px;color:var(--oro)"><use href="#star"/></svg>
+ <svg class="i deco" style="right:6%;top:8%;font-size:34px;color:var(--rosa)"><use href="#heart"/></svg>
+ <div class="wrap">
+  <h2>¿Hola princesa, te gustó mi regalo?</h2>
+  <div class="bz-scene" id="bzScene2">
+   <svg id="bzBox2" class="bz-box" viewBox="0 0 200 240" onclick="entrarBuzon('2')" aria-label="Buzón">
+    <ellipse cx="100" cy="230" rx="62" ry="8" fill="rgba(0,0,0,.3)"/>
+    <rect x="92" y="140" width="16" height="90" rx="3" fill="#6b3b2a"/>
+    <g transform="rotate(-8 100 60)"><use href="#envl" x="68" y="26" width="64" height="46" style="color:#f7ecd9"/></g>
+    <path d="M40 150V97a60 47 0 0 1 120 0V150Z" fill="#b3243f" stroke="#c9a24a" stroke-width="3"/>
+    <path d="M50 146V98a50 38 0 0 1 100 0V146Z" fill="#1d0509"/>
+    <g class="bz-door"><path d="M50 146V98a50 38 0 0 1 100 0V146Z" fill="#8f2236" stroke="#c9a24a" stroke-width="1.5"/><circle cx="100" cy="122" r="5" fill="#c9a24a"/><path d="M62 100a38 28 0 0 1 76 0" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="3" stroke-linecap="round"/></g>
+    <g class="bz-flag"><rect x="158" y="70" width="5" height="48" rx="2" fill="#c9a24a"/><path d="M163 70h26v16h-26z" fill="#e63950"/></g>
+   </svg>
+  </div>
+  <button class="btn" onclick="go(0)">Volver a ver mi regalo</button>
+ </div>
+ <div class="bz-fade" id="bzFade2"></div>
+</section>
+
+<div class="bz-modal" id="bzModal" onclick="if(event.target===this)cerrarCarta()">
+ <div class="bz-paper" role="dialog" aria-modal="true">
+  <span class="small" id="bzFecha"></span>
+  <h3 id="bzTitulo"></h3>
+  <p id="bzTexto"></p>
+  <div style="text-align:center"><button class="btn" style="margin-top:0" onclick="cerrarCarta()">Cerrar</button></div>
+ </div>
+</div>
+<div id="bzToast"></div>
+
+
 <script>
 /* ===== MODO DE PRUEBA / TEMPORIZADOR =====
    Tiempo = 0 → SIN temporizador: puedes ver todo el regalo cuando quieras (para probarlo).
    Tiempo = 1 → CON temporizador: bloqueado hasta el 25 de diciembre de 2026 a las 00:00. */
-const Tiempo = 1;
+const Tiempo = 0;
 const NAVIDAD = new Date(2026,11,25,0,0,0);
 const LOCK = 12; /* índice de la pantalla del temporizador */
 function locked(){return Tiempo===1 && Date.now()<NAVIDAD.getTime();}
@@ -469,9 +573,106 @@ function go(n){
   if(n===8)updateCount();
   if(n===9){document.getElementById('g9').classList.remove('open');document.getElementById('vale').classList.remove('show');document.getElementById('valeBtn').style.display='none';document.getElementById('hint9').style.display='';}
   if(n===10)heartsTimer=setInterval(()=>floatHeart(),700);
+  if(n===10)yaLoVio();
+  if(n===13)resetBuzon('');
+  if(n===15)resetBuzon('2');
+  if(n===14)cargarBuzon();
 }
 function updateCount(){const d=s=>Math.max(0,Math.floor((Date.now()-s)/864e5));
  document.getElementById('d1').textContent=d(new Date(2026,0,24));document.getElementById('d2').textContent=d(new Date(2026,1,13));}
+/* ===== ¿YA VIO EL REGALO HASTA EL FINAL? (se guarda en su dispositivo) ===== */
+function yaLoVio(){try{localStorage.setItem('regalo-visto','1');}catch(e){}}
+function yaVisto(){try{return localStorage.getItem('regalo-visto')==='1';}catch(e){return false;}}
+/* Para volver a probar el regalo "como la primera vez": abre index.html?reset (o index.html#reset) */
+try{if(/[?&]reset|#reset/.test(location.search+location.hash)){localStorage.removeItem('regalo-visto');localStorage.removeItem('bz-leidas');}}catch(e){}
+
+/* ===== BUZÓN · CARTAS DEL AÑO (se leen de JSONBin, las escribes en cartas-del-ano.html) ===== */
+const BZ={binId:'6b27fe1026847e55ce6697dc',
+  /* Recomendado: crea en JSONBin una "Access Key" de SOLO LECTURA, pégala aquí y deja vacía la master key. */
+  accessKey:'',
+  masterKey:'$2a$10$t9imBQaQbTO/FW1B62R1K.1MtmL9MgnmZCTIlSWZ8ZiHCJKmg09pK'};
+const BZ_VER_TODAS=(Tiempo===0); /* en modo prueba (Tiempo = 0) se pueden abrir todas las cartas, aunque su día no haya llegado */
+const BZ_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const bzYear=()=>2027;
+const bzDate=(d,m)=>new Date(bzYear(d,m),m-1,d);
+const bzDays=m=>new Date(2027,m,0).getDate();
+const BZ_SEC=Array.from({length:12},(_,i)=>({y:2027,m:i+1,a:1,b:bzDays(i+1)}));
+let bzCartas=[],bzLoading=false,bzEntering=false;
+function bzLeidas(){try{return JSON.parse(localStorage.getItem('bz-leidas')||'[]');}catch(e){return [];}}
+function bzMarcar(id){try{const a=bzLeidas();if(!a.includes(id)){a.push(id);localStorage.setItem('bz-leidas',JSON.stringify(a));}}catch(e){}}
+function bzToast(t){const el=document.getElementById('bzToast');el.textContent=t;el.classList.add('on');clearTimeout(bzToast.t);bzToast.t=setTimeout(()=>el.classList.remove('on'),2600);}
+let bzOrigen=10;
+function resetBuzon(x){
+  x=x||'';bzEntering=false;
+  document.getElementById('bzBox'+x).classList.remove('open','go');
+  document.getElementById('bzScene'+x).classList.remove('stop');
+  document.getElementById('bzFade'+x).classList.remove('on');
+}
+function entrarBuzon(x){
+  x=x||'';
+  if(bzEntering)return;bzEntering=true;
+  bzOrigen=x?15:10;
+  const box=document.getElementById('bzBox'+x);
+  box.classList.add('open');
+  setTimeout(()=>{document.getElementById('bzScene'+x).classList.add('stop');box.classList.add('go');},600);
+  setTimeout(()=>document.getElementById('bzFade'+x).classList.add('on'),1300);
+  setTimeout(()=>go(14),2000);
+}
+async function cargarBuzon(){
+  const cal=document.getElementById('bzCal');
+  if(bzLoading)return;bzLoading=true;
+  cal.innerHTML='<p class="bz-msg">Abriendo tu buzón…</p>';
+  try{
+    const h={'X-Bin-Meta':'false'};
+    if(BZ.accessKey)h['X-Access-Key']=BZ.accessKey;else h['X-Master-Key']=BZ.masterKey;
+    const r=await fetch('https://api.jsonbin.io/v3/b/'+BZ.binId+'/latest',{headers:h});
+    if(!r.ok)throw new Error(r.status);
+    let data=await r.json();
+    if(data&&data.record&&data.metadata)data=data.record;
+    bzCartas=(data&&Array.isArray(data.diarias))?data.diarias:[];
+    pintarBuzon();
+  }catch(e){
+    cal.innerHTML='<p class="bz-msg">No pude abrir el buzón. Revisa tu internet e inténtalo otra vez.</p><button class="btn" onclick="cargarBuzon()">Reintentar</button>';
+  }
+  bzLoading=false;
+}
+function pintarBuzon(){
+  const cal=document.getElementById('bzCal');cal.innerHTML='';
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  const leidas=bzLeidas();
+  const porDia={};bzCartas.forEach(c=>{porDia[c.mes+'-'+c.dia]=c;});
+  BZ_SEC.forEach(sc=>{
+    const sec=document.createElement('div');sec.className='bz-month';
+    const h=document.createElement('h3');h.textContent=BZ_MESES[sc.m-1]+' '+sc.y;sec.appendChild(h);
+    const g=document.createElement('div');g.className='bz-grid';
+    'DLMMJVS'.split('').forEach(l=>{const x=document.createElement('div');x.className='bz-dow';x.textContent=l;g.appendChild(x);});
+    for(let k=0;k<new Date(sc.y,sc.m-1,sc.a).getDay();k++)g.appendChild(document.createElement('div'));
+    for(let d=sc.a;d<=sc.b;d++){
+      const b=document.createElement('button');b.className='bz-d';
+      const f=bzDate(d,sc.m),c=porDia[sc.m+'-'+d];
+      if(f.getTime()===hoy.getTime())b.classList.add('today');
+      if(c&&(BZ_VER_TODAS||f<=hoy)){
+        b.classList.add('open');b.innerHTML='<svg><use href="#envl"/></svg>';
+        if(!leidas.includes(c.id))b.classList.add('new');
+        b.onclick=()=>{abrirCarta(c,f);b.classList.remove('new');};
+        b.setAttribute('aria-label','Carta del '+d+' de '+BZ_MESES[sc.m-1]);
+      }else b.textContent=d;
+      g.appendChild(b);
+    }
+    sec.appendChild(g);cal.appendChild(sec);
+  });
+  const t=cal.querySelector('.bz-d.new');
+  if(t)setTimeout(()=>t.scrollIntoView({block:'center'}),150);
+}
+function abrirCarta(c,f){
+  document.getElementById('bzFecha').textContent=f.getDate()+' de '+BZ_MESES[f.getMonth()]+' de '+f.getFullYear();
+  document.getElementById('bzTitulo').textContent=c.titulo||'Para ti';
+  document.getElementById('bzTexto').textContent=c.contenido||'';
+  document.getElementById('bzModal').classList.add('on');
+  bzMarcar(c.id);
+}
+function cerrarCarta(){document.getElementById('bzModal').classList.remove('on');}
+
 /* ===== REGALO SORPRESA ===== */
 function openSurprise(e){const g=document.getElementById('g9');if(g.classList.contains('open'))return;
   g.classList.add('open');burst(e);
@@ -562,6 +763,7 @@ if(Tiempo===1){
     lockTimer=setInterval(tickLock,1000);
   }
 }
+if(!locked()&&yaVisto())go(15);
 </script>
 </body>
 </html>
