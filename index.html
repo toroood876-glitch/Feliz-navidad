@@ -558,7 +558,7 @@ body{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/
 /* ===== MODO DE PRUEBA / TEMPORIZADOR =====
    Tiempo = 0 → SIN temporizador: puedes ver todo el regalo cuando quieras (para probarlo).
    Tiempo = 1 → CON temporizador: bloqueado hasta el 25 de diciembre de 2026 a las 00:00. */
-const Tiempo = 0;
+const Tiempo = 1;
 const NAVIDAD = new Date(2026,11,25,0,0,0);
 const LOCK = 12; /* índice de la pantalla del temporizador */
 function locked(){return Tiempo===1 && Date.now()<NAVIDAD.getTime();}
@@ -673,6 +673,36 @@ function abrirCarta(c,f){
 }
 function cerrarCarta(){document.getElementById('bzModal').classList.remove('on');}
 
+/* ===== CONTEO DE VISITAS (se guardan en otro bin de JSONBin; se ven en cartas-del-ano.html → Visitas) ===== */
+const VIS_BIN='6b28aaa226847e55ce67879f';
+/* Para que TU dispositivo no cuente: abre una vez el regalo con ?yo al final (index.html?yo) */
+try{if(/[?&]yo(&|$)|#yo/.test(location.search+location.hash))localStorage.setItem('regalo-yo','1');}catch(e){}
+function tipoDisp(){const u=navigator.userAgent||'';
+  if(/iPhone/.test(u))return 'iPhone';if(/iPad/.test(u))return 'iPad';if(/Android/.test(u))return 'Android';
+  if(/Macintosh|Mac OS/.test(u))return /Mobile/.test(u)?'iPhone':'Mac';if(/Windows/.test(u))return 'Windows';if(/Linux/.test(u))return 'Linux';return 'Otro';}
+async function registrarVisita(estado){
+  /* Para comprobar que funciona: abre index.html?debug y te dice en pantalla qué pasó */
+  const dbg=/[?&]debug|#debug/.test(location.search+location.hash);
+  try{
+    if(localStorage.getItem('regalo-yo')==='1'){if(dbg)alert('Este dispositivo está marcado como tuyo (?yo), no se cuenta.');return;}
+    let id=localStorage.getItem('regalo-dev');
+    if(!id){id=((window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now().toString(36)).replace(/-/g,'').slice(0,8);localStorage.setItem('regalo-dev',id);}
+    const h={'Content-Type':'application/json','X-Bin-Meta':'false'};
+    if(BZ.accessKey)h['X-Access-Key']=BZ.accessKey;else h['X-Master-Key']=BZ.masterKey;
+    const url='https://api.jsonbin.io/v3/b/'+VIS_BIN;
+    const r=await fetch(url+'/latest',{headers:h});
+    if(!r.ok){if(dbg)alert('Visitas: no pude leer el bin ('+r.status+')');return;}
+    let data=await r.json();
+    if(data&&data.record&&data.metadata)data=data.record;
+    if(!data||typeof data!=='object'||Array.isArray(data))data={};
+    const v=Array.isArray(data.visitas)?data.visitas:[];
+    v.push({id:id,t:new Date().toISOString(),d:tipoDisp(),e:estado});
+    data.visitas=v.slice(-500);
+    const p=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify(data)});
+    if(dbg)alert(p.ok?'Visita registrada ✓':'Visitas: no pude guardar ('+p.status+')');
+  }catch(e){if(dbg)alert('Visitas: error '+e.message);}
+}
+
 /* ===== REGALO SORPRESA ===== */
 function openSurprise(e){const g=document.getElementById('g9');if(g.classList.contains('open'))return;
   g.classList.add('open');burst(e);
@@ -764,6 +794,7 @@ if(Tiempo===1){
   }
 }
 if(!locked()&&yaVisto())go(15);
+registrarVisita(locked()?'contador':(yaVisto()?'regreso':'regalo'));
 </script>
 </body>
 </html>
